@@ -18,7 +18,7 @@ const cl = require('./close');
 const logger = require('./call-logger');
 const events = require('./events');
 const { state, liveSessions, sessionExpired } = require('./state');
-const { log, toE164, isE164, randomToken, safeEqual } = require('./util');
+const { log, toE164, isE164, randomToken, safeEqual, maskPhone } = require('./util');
 
 const AUTH_ID_RE = /^[A-Za-z0-9_]{4,64}$/;
 
@@ -337,7 +337,7 @@ api.post('/setup-inbound', requireVobiz, async (req, res) => {
   if (!appId) return res.status(502).json({ error: 'Could not find or create the calling application.' });
   const previousAppId = (account.numberApps || {})[number] || null;
   const r = await v.attachNumber(account, number, appId);
-  log(`${account.authId}: attach ${number} to ${appId} (was ${previousAppId || 'none'}): HTTP ${r.status}`);
+  log(`${account.authId}: attach ${maskPhone(number)} to ${appId} (was ${previousAppId || 'none'}): HTTP ${r.status}`);
   if (!v.ok(r)) return res.status(502).json({ error: `Vobiz returned ${r.status} attaching ${number}.` });
   account.numberApps = { ...(account.numberApps || {}), [number]: appId };
   res.json({ ok: true, number, appId, previousAppId });

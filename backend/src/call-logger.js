@@ -12,7 +12,7 @@ const store = require('./store');
 const cl = require('./close');
 const events = require('./events');
 const { state } = require('./state');
-const { log, formatDuration, hmacHex } = require('./util');
+const { log, formatDuration, hmacHex, maskPhone } = require('./util');
 
 const RETRY_FOR_MS = 24 * 3600 * 1000;
 
@@ -168,7 +168,7 @@ async function logCall(s) {
     if (!rec.leadId) {
       // Close keeps every activity on a lead, so with "create a lead for
       // unknown numbers" off there is nowhere to put this call.
-      log(`call ${s.callUuid}: ${s.remote} matches no Close contact and creating leads is off; not logged`);
+      log(`call ${s.callUuid}: ${maskPhone(s.remote)} matches no Close contact and creating leads is off; not logged`);
       save({ logged: true, skipped: 'no-lead', direction: s.direction, outcome: s.outcome, talkSeconds: s.talkSeconds, remote: s.remote, did: s.did, startedAt: s.startedAt, endedAt: s.endedAt, snapshot: snap });
       events.pushToUser(s.wsKey, s.userId, { type: 'logged', callUuid: s.callUuid, skipped: true, outcome: s.outcome });
       return store.load().calls[s.callUuid];

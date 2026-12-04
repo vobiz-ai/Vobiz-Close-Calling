@@ -66,6 +66,17 @@ function formatDuration(totalSeconds) {
   return `${sec}s`;
 }
 
+/** For logs: keep the country code and last 2 digits, drop the rest. "+919000000011" -> "+91*******11" */
+function maskPhone(n) {
+  const s = String(n == null ? '' : n).trim();
+  if (!s) return '-';
+  const digits = s.replace(/\D/g, '');
+  if (digits.length <= 4) return '*'.repeat(digits.length || 1);
+  // Keep a "+" and the first two digits (usually the country) and the last two.
+  const keep = s.startsWith('+') ? 2 : 0;
+  return `${s.startsWith('+') ? '+' : ''}${digits.slice(0, keep)}${'*'.repeat(digits.length - keep - 2)}${digits.slice(-2)}`;
+}
+
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-module.exports = { log, xmlEscape, htmlEscape, toE164, isE164, digitsOf, randomToken, safeEqual, hmacHex, formatDuration, sleep };
+module.exports = { log, xmlEscape, htmlEscape, toE164, isE164, digitsOf, randomToken, safeEqual, hmacHex, formatDuration, maskPhone, sleep };
