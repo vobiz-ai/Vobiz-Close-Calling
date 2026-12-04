@@ -19,7 +19,7 @@ const logger = require('./call-logger');
 const events = require('./events');
 const { makeVerifier } = require('./vobiz-signature');
 const { state, liveSessions } = require('./state');
-const { log, xmlEscape, toE164, isE164, digitsOf, safeEqual, hmacHex } = require('./util');
+const { log, xmlEscape, toE164, isE164, digitsOf, safeEqual, hmacHex, maskPhone } = require('./util');
 
 const router = express.Router();
 router.use(express.urlencoded({ extended: false, limit: '64kb' }));
@@ -131,7 +131,7 @@ function handleAnswer(req, res) {
   const from = String(p.From || '');
   const to = String(p.To || '');
   const isFromBrowser = from.startsWith('sip:') || String(p.RouteType || '').toLowerCase() === 'sip';
-  log(`ANSWER call=${callUuid || '-'} from=${from || '-'} to=${to || '-'} ${isFromBrowser ? 'outbound' : 'inbound'}`);
+  log(`ANSWER call=${callUuid || '-'} from=${maskPhone(from)} to=${maskPhone(to)} ${isFromBrowser ? 'outbound' : 'inbound'}`);
 
   if (isFromBrowser) return answerOutbound(p, callUuid, from, to, res);
   return answerInbound(p, callUuid, from, to, res, req.vobizAuthId);
@@ -158,7 +158,7 @@ function answerOutbound(p, callUuid, from, to, res) {
   const destination = toE164(to, country);
   const callerId = toE164(who.callerId, 'XX');
   if (!isE164(destination) || !isE164(callerId)) {
-    log(`  x refusing to dial: destination="${to}" callerId="${who.callerId}"`);
+    log(`  x refusing to dial: destination="${maskPhone(to)}" callerId="${who.callerId}"`);
     return res.send(`${XML_HEAD}<Response><Hangup reason="rejected"/></Response>`);
   }
 
@@ -197,7 +197,7 @@ function answerInbound(p, callUuid, from, to, res, authId) {
 
   if (!agents.length) {
     call.noAgents = true;
-    log(`  x inbound to ${did}: ${acct ? `no agent of ${acct.authId} is signed in` : 'no signed-in account owns this number'}; polite hangup`);
+    log(`  x inbound to ${maskPhone(did)}: ${acct ? `no agent of ${acct.authId} is signed in` : 'no signed-in account owns this number'}; polite hangup`);
     return res.send(politeHangup('Sorry, no one is available to take your call. Please try again later.'));
   }
 
@@ -213,7 +213,7 @@ function answerInbound(p, callUuid, from, to, res, authId) {
   // callerId must be a number this account owns, or the B leg is never created.
   // The real caller goes in callerName, which the browser sees as display name.
   const users = [...new Set(agents.map(a => a.sipUser))].map(u => `    <User>${xmlEscape(`sip:${u}@${config.VOBIZ_REGISTRAR}`)}</User>`).join('\n');
-  log(`  -> inbound from ${remote} to ${acct.authId}, ringing ${agents.length} agent(s)`);
+  log(`  -> inbound from ${maskPhone(remote)} to ${acct.authId}, ringing ${agents.length} agent(s)`);
   return res.send(
     `${XML_HEAD}<Response>\n  ${recordXml()}\n` +
     `  <Dial ${dialAttrs(did)} callerName="${xmlEscape(remote)}">\n${users}\n  </Dial>\n` +

@@ -178,3 +178,13 @@ test('the verifier accepts a nonce once per URL', () => {
   assert.equal(verify(reqFor('/vobiz/answer', 'n-1'), '/vobiz/answer', ['tok']), false, 'replay');
   assert.equal(verify(reqFor('/vobiz/hangup', 'n-1'), '/vobiz/hangup', ['tok']), true, 'same nonce on another URL is another signature');
 });
+
+test('maskPhone hides the middle of a number for logs and never throws', () => {
+  const { maskPhone } = require('../src/util');
+  assert.equal(maskPhone('+919000000011'), '+91********11');
+  assert.equal(maskPhone('09000000011'), '*********11');
+  assert.equal(maskPhone('1234'), '****');
+  assert.equal(maskPhone(''), '-');
+  assert.equal(maskPhone(undefined), '-');
+  assert.ok(!maskPhone('+919000000011').includes('9000000'));
+});
